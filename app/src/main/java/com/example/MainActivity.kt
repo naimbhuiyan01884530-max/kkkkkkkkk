@@ -115,6 +115,7 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_SEND -> {
                 if (intent.type?.startsWith("image/") == true) {
                     val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                        ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
                     if (uri != null) {
                         viewModel.scanSingleImageUri(uri)
                     }
@@ -122,8 +123,20 @@ class MainActivity : FragmentActivity() {
             }
             Intent.ACTION_SEND_MULTIPLE -> {
                 if (intent.type?.startsWith("image/") == true) {
-                    val uris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-                    if (!uris.isNullOrEmpty()) {
+                    val streamUris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    val uris = if (!streamUris.isNullOrEmpty()) {
+                        streamUris
+                    } else {
+                        buildList {
+                            val clip = intent.clipData
+                            if (clip != null) {
+                                for (i in 0 until clip.itemCount) {
+                                    clip.getItemAt(i).uri?.let { add(it) }
+                                }
+                            }
+                        }
+                    }
+                    if (uris.isNotEmpty()) {
                         viewModel.scanSharedImageUris(uris)
                     }
                 }

@@ -17,9 +17,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ExampleRobolectricTest {
 
     @Test
@@ -74,10 +76,22 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `offline code generator creates QR and Code128 bitmaps`() {
-        val qr = OfflineCodeGenerator.generateBitmap("https://naimqr.local", BarcodeFormat.QR_CODE, 256, 256)
+    fun `offline code generator creates scannable styled QR and Code128 bitmaps`() {
+        val payload = "https://naimqr.local"
+        val qr = OfflineCodeGenerator.generateBitmap(payload, BarcodeFormat.QR_CODE, 360, 360)
         assertTrue(qr.isSuccess)
-        assertNotNull(qr.getOrNull())
+        val bmp = qr.getOrNull()
+        assertNotNull(bmp)
+
+        val w = bmp!!.width
+        val h = bmp.height
+        val pixels = IntArray(w * h)
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+        val source = com.google.zxing.RGBLuminanceSource(w, h, pixels)
+        val decoded = com.google.zxing.MultiFormatReader().decode(
+            com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))
+        )
+        assertEquals(payload, decoded.text)
 
         val c128 = OfflineCodeGenerator.generateBitmap("NAIM-2026", BarcodeFormat.CODE_128, 320, 120)
         assertTrue(c128.isSuccess)

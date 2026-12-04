@@ -60,10 +60,10 @@ fun ScannerReticleOverlay(
             color = Color.Black.copy(alpha = if (isPaused) 0.62f else 0.44f)
         )
 
-        // Crisp architectural corner brackets (no neon glow, no cluttered lines)
+        // Crisp champagne-gold architectural corner brackets
         val strokeWidth = 3.dp.toPx()
-        val bracketLen = 28.dp.toPx()
-        val bracketColor = if (isPaused) Color.White.copy(alpha = 0.5f) else Color.White
+        val bracketLen = 30.dp.toPx()
+        val bracketColor = if (isPaused) Color(0xFFE3B958).copy(alpha = 0.45f) else Color(0xFFE3B958)
 
         val r = cornerRadius
         val right = left + boxSize

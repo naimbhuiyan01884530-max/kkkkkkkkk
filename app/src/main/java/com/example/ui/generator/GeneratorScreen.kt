@@ -86,7 +86,7 @@ fun GeneratorScreen(
 
     var selectedType by remember { mutableStateOf(GeneratorType.URL) }
     var ecLevel by remember { mutableStateOf(QrEcLevel.M) }
-    var contrastPreset by remember { mutableStateOf(CodeContrastPreset.CLASSIC) }
+    var contrastPreset by remember { mutableStateOf(CodeContrastPreset.WHITE_GOLD) }
 
     // Form fields
     var primaryText by remember { mutableStateOf("") }

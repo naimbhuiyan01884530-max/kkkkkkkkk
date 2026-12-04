@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
@@ -16,6 +17,12 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -33,7 +40,7 @@ data class DetectedBarcodeResult(
 
 object OfflineImageBarcodeScanner {
 
-    private const val MAX_LONGEST_EDGE = 1800
+    private const val MAX_LONGEST_EDGE = 1600
     private val scanMutex = Mutex()
 
     private val scannerOptions: BarcodeScannerOptions by lazy {
@@ -46,9 +53,9 @@ object OfflineImageBarcodeScanner {
 
     /**
      * Sequential, mutex-guarded image decoding strictly off the main thread.
-     * Decodes bounds first, downsamples to <= 1800px longest edge with RGB_565,
-     * respects EXIF orientation, recycles every bitmap in finally, and runs
-     * one high-contrast grayscale fallback pass if the initial pass finds nothing.
+     * Uses ARGB_8888 (required by ML Kit Barhopper), adds white quiet-zone padding,
+     * falls back to ZXing TRY_HARDER + ALSO_INVERTED, high-contrast grayscale,
+     * and InputImage.fromFilePath before reporting empty, while recycling every bitmap.
      */
     suspend fun scanUri(
         context: Context,
@@ -57,7 +64,22 @@ object OfflineImageBarcodeScanner {
     ): List<DetectedBarcodeResult> = scanMutex.withLock {
         val decoded = withContext(Dispatchers.IO) {
             decodeSampledBitmap(context, uri, MAX_LONGEST_EDGE)
-        } ?: return@withLock emptyList()
+        }
+
+        if (decoded == null) {
+            // Fallback directly via ML Kit URI reader if stream decoding failed
+            return@withLock withContext(Dispatchers.IO) {
+                val scanner = createScanner()
+                try {
+                    val image = InputImage.fromFilePath(context, uri)
+                    awaitMlKitInputImage(scanner, image)
+                } catch (_: Throwable) {
+                    emptyList()
+                } finally {
+                    scanner.close()
+                }
+            }
+        }
 
         withContext(Dispatchers.Default) {
             var workingBitmap: Bitmap = decoded
@@ -71,13 +93,31 @@ object OfflineImageBarcodeScanner {
                     }
                 }
 
-                // Pass 1: Standard downsampled decode
+                // Pass 1: Standard ARGB_8888 ML Kit decode
                 val primaryResults = awaitMlKit(scanner, workingBitmap)
                 if (primaryResults.isNotEmpty()) {
                     return@withContext primaryResults
                 }
 
-                // Pass 2: High-contrast grayscale fallback
+                // Pass 2: Add white quiet-zone border (fixes tightly cropped QR screenshots)
+                var paddedBitmap: Bitmap? = null
+                try {
+                    paddedBitmap = addWhiteQuietZone(workingBitmap, paddingPx = 48)
+                    val paddedResults = awaitMlKit(scanner, paddedBitmap)
+                    if (paddedResults.isNotEmpty()) {
+                        return@withContext paddedResults
+                    }
+
+                    // Pass 3: ZXing MultiFormatReader with TRY_HARDER + ALSO_INVERTED on padded bitmap
+                    val zxingResults = decodeWithZxing(paddedBitmap)
+                    if (zxingResults.isNotEmpty()) {
+                        return@withContext zxingResults
+                    }
+                } finally {
+                    paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
+                }
+
+                // Pass 4: High-contrast grayscale ML Kit fallback
                 var contrastBitmap: Bitmap? = null
                 try {
                     contrastBitmap = toHighContrastGrayscale(workingBitmap)
@@ -86,29 +126,19 @@ object OfflineImageBarcodeScanner {
                         return@withContext fallbackResults
                     }
                 } finally {
-                    contrastBitmap?.let {
-                        if (!it.isRecycled) it.recycle()
-                    }
+                    contrastBitmap?.let { if (!it.isRecycled) it.recycle() }
                 }
 
-                // Pass 3: Center crop assist (useful when QR sits small in center of tall screenshot)
-                if (normalizedCropRect == null && workingBitmap.width >= 300 && workingBitmap.height >= 300) {
-                    var centerBitmap: Bitmap? = null
-                    try {
-                        centerBitmap = cropBitmapNormalized(
-                            workingBitmap,
-                            RectF(0.15f, 0.15f, 0.85f, 0.85f)
-                        )
-                        if (centerBitmap !== workingBitmap) {
-                            val centerResults = awaitMlKit(scanner, centerBitmap)
-                            if (centerResults.isNotEmpty()) {
-                                return@withContext centerResults
-                            }
-                        }
-                    } finally {
-                        centerBitmap?.let {
-                            if (it !== workingBitmap && !it.isRecycled) it.recycle()
-                        }
+                // Pass 5: Direct ML Kit InputImage.fromFilePath fallback (when no custom crop)
+                if (normalizedCropRect == null) {
+                    val uriResults = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val directImage = InputImage.fromFilePath(context, uri)
+                            awaitMlKitInputImage(scanner, directImage)
+                        }.getOrDefault(emptyList())
+                    }
+                    if (uriResults.isNotEmpty()) {
+                        return@withContext uriResults
                     }
                 }
 
@@ -129,7 +159,6 @@ object OfflineImageBarcodeScanner {
     private fun decodeSampledBitmap(context: Context, uri: Uri, maxEdge: Int): Bitmap? {
         val resolver = context.contentResolver
 
-        // 1. Read EXIF orientation safely
         val rotationDegrees = runCatching {
             resolver.openInputStream(uri)?.use { stream ->
                 val exif = ExifInterface(stream)
@@ -142,7 +171,6 @@ object OfflineImageBarcodeScanner {
             } ?: 0
         }.getOrDefault(0)
 
-        // 2. Decode bounds only
         val boundsOptions = BitmapFactory.Options().apply {
             inJustDecodeBounds = true
         }
@@ -154,36 +182,81 @@ object OfflineImageBarcodeScanner {
         val rawH = boundsOptions.outHeight
         if (rawW <= 0 || rawH <= 0) return null
 
-        // 3. Calculate power-of-two sample size capping longest edge
         var sampleSize = 1
-        var longest = max(rawW, rawH)
+        val longest = max(rawW, rawH)
         while (longest / sampleSize > maxEdge) {
             sampleSize *= 2
         }
 
+        // ARGB_8888 is mandatory for reliable ML Kit InputImage.fromBitmap decoding
         val decodeOptions = BitmapFactory.Options().apply {
             inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.RGB_565
+            inPreferredConfig = Bitmap.Config.ARGB_8888
         }
 
         val decoded = resolver.openInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, decodeOptions)
         } ?: return null
 
+        val argbBitmap = if (decoded.config != Bitmap.Config.ARGB_8888) {
+            decoded.copy(Bitmap.Config.ARGB_8888, false).also {
+                if (it !== decoded && !decoded.isRecycled) decoded.recycle()
+            }
+        } else {
+            decoded
+        }
+
         if (rotationDegrees == 0) {
-            return decoded
+            return argbBitmap
         }
 
         val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
         return try {
-            val rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-            if (rotated !== decoded && !decoded.isRecycled) {
-                decoded.recycle()
+            val rotated = Bitmap.createBitmap(argbBitmap, 0, 0, argbBitmap.width, argbBitmap.height, matrix, true)
+            if (rotated !== argbBitmap && !argbBitmap.isRecycled) {
+                argbBitmap.recycle()
             }
             rotated
         } catch (_: OutOfMemoryError) {
-            decoded
+            argbBitmap
         }
+    }
+
+    private fun addWhiteQuietZone(source: Bitmap, paddingPx: Int): Bitmap {
+        val out = Bitmap.createBitmap(
+            source.width + paddingPx * 2,
+            source.height + paddingPx * 2,
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.WHITE)
+        canvas.drawBitmap(source, paddingPx.toFloat(), paddingPx.toFloat(), null)
+        return out
+    }
+
+    private fun decodeWithZxing(bitmap: Bitmap): List<DetectedBarcodeResult> {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+
+        val source = RGBLuminanceSource(width, height, pixels)
+        val hints = mapOf(
+            DecodeHintType.TRY_HARDER to true,
+            DecodeHintType.ALSO_INVERTED to true
+        )
+        val reader = MultiFormatReader()
+
+        val result = runCatching {
+            reader.decode(BinaryBitmap(HybridBinarizer(source)), hints)
+        }.getOrNull() ?: runCatching {
+            reader.decode(BinaryBitmap(GlobalHistogramBinarizer(source)), hints)
+        }.getOrNull() ?: return emptyList()
+
+        val text = result.text?.trim().orEmpty()
+        if (text.isEmpty()) return emptyList()
+        val mlFormat = BarcodeGeneratorService.mlKitFormatFromZxing(result.barcodeFormat)
+        return listOf(DetectedBarcodeResult(text, mlFormat))
     }
 
     private fun cropBitmapNormalized(source: Bitmap, rect: RectF): Bitmap {
@@ -203,7 +276,7 @@ object OfflineImageBarcodeScanner {
         val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint()
-        val contrast = 1.6f
+        val contrast = 1.5f
         val translate = (-0.5f * contrast + 0.5f) * 255f
         val matrix = ColorMatrix(
             floatArrayOf(
@@ -223,8 +296,12 @@ object OfflineImageBarcodeScanner {
     private suspend fun awaitMlKit(
         scanner: BarcodeScanner,
         bitmap: Bitmap
+    ): List<DetectedBarcodeResult> = awaitMlKitInputImage(scanner, InputImage.fromBitmap(bitmap, 0))
+
+    private suspend fun awaitMlKitInputImage(
+        scanner: BarcodeScanner,
+        inputImage: InputImage
     ): List<DetectedBarcodeResult> = suspendCancellableCoroutine { cont ->
-        val inputImage = InputImage.fromBitmap(bitmap, 0)
         scanner.process(inputImage)
             .addOnSuccessListener { barcodes ->
                 if (cont.isActive) {
