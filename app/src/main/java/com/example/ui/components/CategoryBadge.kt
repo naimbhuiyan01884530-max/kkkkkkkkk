@@ -7,17 +7,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AlternateEmail
-import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Sell
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Wifi
@@ -44,8 +43,8 @@ fun ScanCategory.icon(): ImageVector = when (this) {
     ScanCategory.EMAIL -> Icons.Rounded.AlternateEmail
     ScanCategory.GEO -> Icons.Rounded.LocationOn
     ScanCategory.CALENDAR -> Icons.Rounded.Event
-    ScanCategory.WHATSAPP -> Icons.Rounded.Chat
-    ScanCategory.TELEGRAM -> Icons.Rounded.Send
+    ScanCategory.WHATSAPP -> Icons.AutoMirrored.Rounded.Chat
+    ScanCategory.TELEGRAM -> Icons.AutoMirrored.Rounded.Send
     ScanCategory.TOTP -> Icons.Rounded.Key
     ScanCategory.PRODUCT -> Icons.Rounded.Sell
     ScanCategory.TEXT -> Icons.Rounded.TextFields
