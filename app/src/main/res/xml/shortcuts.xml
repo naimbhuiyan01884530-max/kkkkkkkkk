@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_camera"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_camera"
+        android:shortcutShortLabel="@string/shortcut_scan_camera_short"
+        android:shortcutLongLabel="@string/shortcut_scan_camera_long">
+        <intent
+            android:action="com.example.ACTION_SCAN_CAMERA"
+            android:targetPackage="com.aistudio.naimqr.kqzpxm"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_image"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_image"
+        android:shortcutShortLabel="@string/shortcut_scan_image_short"
+        android:shortcutLongLabel="@string/shortcut_scan_image_long">
+        <intent
+            android:action="com.example.ACTION_SCAN_IMAGE"
+            android:targetPackage="com.aistudio.naimqr.kqzpxm"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="my_cards"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_cards"
+        android:shortcutShortLabel="@string/shortcut_my_cards_short"
+        android:shortcutLongLabel="@string/shortcut_my_cards_long">
+        <intent
+            android:action="com.example.ACTION_MY_CARDS"
+            android:targetPackage="com.aistudio.naimqr.kqzpxm"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>

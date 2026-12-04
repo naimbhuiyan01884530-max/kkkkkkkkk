@@ -1,0 +1,6 @@
+{
+  "name": "Naim QR",
+  "description": "100% offline, privacy-first QR & barcode scanner, generator, 2FA authenticator, and personal vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

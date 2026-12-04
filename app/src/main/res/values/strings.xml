@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Naim QR</string>
+    <string name="shortcut_scan_camera_short">Scan</string>
+    <string name="shortcut_scan_camera_long">Scan Camera</string>
+    <string name="shortcut_scan_image_short">Image</string>
+    <string name="shortcut_scan_image_long">Scan Image</string>
+    <string name="shortcut_my_cards_short">My Cards</string>
+    <string name="shortcut_my_cards_long">My QR Cards</string>
+    <string name="tile_quick_scan_label">Quick QR Scan</string>
+</resources>
