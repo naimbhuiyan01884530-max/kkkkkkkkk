@@ -29,16 +29,15 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,8 +54,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.i18n.AppStrings
 import com.example.core.i18n.LocalAppStrings
 import com.example.domain.generator.CodeContrastPreset
@@ -86,9 +87,8 @@ fun GeneratorScreen(
 
     var selectedType by remember { mutableStateOf(GeneratorType.URL) }
     var ecLevel by remember { mutableStateOf(QrEcLevel.M) }
-    var contrastPreset by remember { mutableStateOf(CodeContrastPreset.WHITE_GOLD) }
+    var contrastPreset by remember { mutableStateOf(CodeContrastPreset.CLASSIC) }
 
-    // Form fields
     var primaryText by remember { mutableStateOf("") }
     var secondaryText by remember { mutableStateOf("") }
     var tertiaryText by remember { mutableStateOf("") }
@@ -135,17 +135,21 @@ fun GeneratorScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
             Text(
                 text = strings.generatorTitle,
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Normal
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Type selector chips
+            // Smooth monochrome pill type selector
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -153,36 +157,39 @@ fun GeneratorScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GeneratorType.entries.forEach { type ->
-                    FilterChip(
-                        selected = selectedType == type,
-                        onClick = {
-                            if (selectedType != type) {
-                                selectedType = type
-                                primaryText = ""
-                                secondaryText = ""
-                                tertiaryText = ""
+                    val selected = selectedType == type
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                if (selectedType != type) {
+                                    selectedType = type
+                                    primaryText = ""
+                                    secondaryText = ""
+                                    tertiaryText = ""
+                                }
                             }
-                        },
-                        label = { Text(typeLabel(type, strings)) },
-                        modifier = Modifier.testTag("gen_type_${type.name.lowercase()}")
-                    )
+                            .testTag("gen_type_${type.name.lowercase()}")
+                    ) {
+                        Text(
+                            text = typeLabel(type, strings),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp)
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Live Code Preview Card
+            // Clean rounded preview card
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant,
-                        MaterialTheme.shapes.large
-                    )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
                     modifier = Modifier
@@ -193,18 +200,25 @@ fun GeneratorScreen(
                 ) {
                     val bmp = previewBitmap
                     if (bmp != null) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = strings.generatorTitle,
-                            modifier = Modifier
-                                .size(if (payloadAndFormat.second == BarcodeFormat.QR_CODE) 184.dp else 220.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(contrastPreset.backgroundArgb),
+                            modifier = Modifier.padding(4.dp)
+                        ) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = strings.generatorTitle,
+                                modifier = Modifier
+                                    .padding(6.dp)
+                                    .size(if (payloadAndFormat.second == BarcodeFormat.QR_CODE) 172.dp else 210.dp)
+                            )
+                        }
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
                                 imageVector = Icons.Rounded.QrCode2,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                                 modifier = Modifier.size(48.dp)
                             )
                             if (formatError) {
@@ -220,230 +234,257 @@ fun GeneratorScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Form Inputs per Type
-            when (selectedType) {
-                GeneratorType.TEXT -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.inputContent) },
-                        minLines = 2,
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                }
-                GeneratorType.URL -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.typeUrl) },
-                        placeholder = { Text(strings.inputUrlHint) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                }
-                GeneratorType.WIFI -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.ssidLabel) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("WPA", "WEP", "nopass").forEach { sec ->
-                            FilterChip(
-                                selected = wifiSecurity == sec,
-                                onClick = { wifiSecurity = sec },
-                                label = { Text(if (sec == "nopass") "Open" else sec) }
+            // Grouped form input card with borderless soft fields
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    when (selectedType) {
+                        GeneratorType.TEXT -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.inputContent,
+                                minLines = 2,
+                                maxLines = 4,
+                                testTag = "gen_input_primary"
+                            )
+                        }
+                        GeneratorType.URL -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.typeUrl,
+                                placeholder = strings.inputUrlHint,
+                                keyboardType = KeyboardType.Uri,
+                                testTag = "gen_input_primary"
+                            )
+                        }
+                        GeneratorType.WIFI -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.ssidLabel,
+                                testTag = "gen_input_primary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("WPA", "WEP", "nopass").forEach { sec ->
+                                    val selected = wifiSecurity == sec
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { wifiSecurity = sec }
+                                    ) {
+                                        Text(
+                                            text = if (sec == "nopass") "Open" else sec,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (wifiSecurity != "nopass") {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                SoftField(
+                                    value = secondaryText,
+                                    onValueChange = { secondaryText = it },
+                                    label = strings.passwordLabel,
+                                    testTag = "gen_input_secondary"
+                                )
+                            }
+                        }
+                        GeneratorType.CONTACT -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.inputName,
+                                testTag = "gen_input_primary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SoftField(
+                                value = secondaryText,
+                                onValueChange = { secondaryText = it },
+                                label = strings.inputPhone,
+                                keyboardType = KeyboardType.Phone,
+                                testTag = "gen_input_secondary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SoftField(
+                                value = tertiaryText,
+                                onValueChange = { tertiaryText = it },
+                                label = strings.inputEmail,
+                                keyboardType = KeyboardType.Email,
+                                testTag = "gen_input_tertiary"
+                            )
+                        }
+                        GeneratorType.PHONE, GeneratorType.WHATSAPP -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.inputPhone,
+                                keyboardType = KeyboardType.Phone,
+                                testTag = "gen_input_primary"
+                            )
+                        }
+                        GeneratorType.SMS -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.inputPhone,
+                                keyboardType = KeyboardType.Phone,
+                                testTag = "gen_input_primary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SoftField(
+                                value = secondaryText,
+                                onValueChange = { secondaryText = it },
+                                label = strings.inputMessage,
+                                minLines = 2,
+                                maxLines = 3,
+                                testTag = "gen_input_secondary"
+                            )
+                        }
+                        GeneratorType.EMAIL -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.inputEmail,
+                                keyboardType = KeyboardType.Email,
+                                testTag = "gen_input_primary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SoftField(
+                                value = secondaryText,
+                                onValueChange = { secondaryText = it },
+                                label = strings.inputSubject,
+                                testTag = "gen_input_secondary"
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SoftField(
+                                value = tertiaryText,
+                                onValueChange = { tertiaryText = it },
+                                label = strings.inputMessage,
+                                minLines = 2,
+                                maxLines = 3,
+                                testTag = "gen_input_tertiary"
+                            )
+                        }
+                        GeneratorType.CODE_128 -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { primaryText = it },
+                                label = strings.typeCode128,
+                                testTag = "gen_input_primary"
+                            )
+                        }
+                        GeneratorType.EAN_13 -> {
+                            SoftField(
+                                value = primaryText,
+                                onValueChange = { if (it.length <= 13 && it.all { c -> c.isDigit() }) primaryText = it },
+                                label = strings.typeEan13,
+                                placeholder = strings.inputDigitsHint,
+                                keyboardType = KeyboardType.Number,
+                                testTag = "gen_input_primary"
                             )
                         }
                     }
-                    if (wifiSecurity != "nopass") {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = secondaryText,
-                            onValueChange = { secondaryText = it },
-                            label = { Text(strings.passwordLabel) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("gen_input_secondary")
-                        )
-                    }
-                }
-                GeneratorType.CONTACT -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.inputName) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = secondaryText,
-                        onValueChange = { secondaryText = it },
-                        label = { Text(strings.inputPhone) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_secondary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = tertiaryText,
-                        onValueChange = { tertiaryText = it },
-                        label = { Text(strings.inputEmail) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_tertiary")
-                    )
-                }
-                GeneratorType.PHONE, GeneratorType.WHATSAPP -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.inputPhone) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                }
-                GeneratorType.SMS -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.inputPhone) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = secondaryText,
-                        onValueChange = { secondaryText = it },
-                        label = { Text(strings.inputMessage) },
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_secondary")
-                    )
-                }
-                GeneratorType.EMAIL -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.inputEmail) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = secondaryText,
-                        onValueChange = { secondaryText = it },
-                        label = { Text(strings.inputSubject) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_secondary")
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = tertiaryText,
-                        onValueChange = { tertiaryText = it },
-                        label = { Text(strings.inputMessage) },
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_tertiary")
-                    )
-                }
-                GeneratorType.CODE_128 -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { primaryText = it },
-                        label = { Text(strings.typeCode128) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
-                }
-                GeneratorType.EAN_13 -> {
-                    OutlinedTextField(
-                        value = primaryText,
-                        onValueChange = { if (it.length <= 13 && it.all { c -> c.isDigit() }) primaryText = it },
-                        label = { Text(strings.typeEan13) },
-                        placeholder = { Text(strings.inputDigitsHint) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("gen_input_primary")
-                    )
                 }
             }
 
-            // QR Customization (EC level & Contrast presets)
-            if (payloadAndFormat.second == BarcodeFormat.QR_CODE) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = strings.errorCorrection,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    QrEcLevel.entries.forEach { level ->
-                        FilterChip(
-                            selected = ecLevel == level,
-                            onClick = { ecLevel = level },
-                            label = { Text(level.label) }
-                        )
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(14.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = strings.contrastPreset,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Grouped options card (EC & Contrast)
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                CodeContrastPreset.entries.forEach { preset ->
-                    val selected = contrastPreset == preset
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .border(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(99.dp)
-                            )
-                            .clickable { contrastPreset = preset }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(Color(preset.foregroundArgb))
-                                .border(1.dp, Color(preset.backgroundArgb), CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                Column(modifier = Modifier.padding(14.dp)) {
+                    if (payloadAndFormat.second == BarcodeFormat.QR_CODE) {
                         Text(
-                            text = preset.label,
-                            style = MaterialTheme.typography.labelMedium
+                            text = strings.errorCorrection,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            QrEcLevel.entries.forEach { level ->
+                                val selected = ecLevel == level
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { ecLevel = level }
+                                ) {
+                                    Text(
+                                        text = level.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+
+                    Text(
+                        text = strings.contrastPreset,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CodeContrastPreset.entries.forEach { preset ->
+                            val selected = contrastPreset == preset
+                            Surface(
+                                shape = RoundedCornerShape(99.dp),
+                                color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .clickable { contrastPreset = preset }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(preset.foregroundArgb))
+                                            .border(1.dp, Color(preset.backgroundArgb), CircleShape)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = preset.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Save / Share / Vault Action Row
             val canAct = previewBitmap != null && payloadAndFormat.first.isNotBlank()
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -461,8 +502,10 @@ fun GeneratorScreen(
                         }
                     },
                     enabled = canAct,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .height(48.dp)
                         .testTag("gen_save_png_button")
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -470,17 +513,23 @@ fun GeneratorScreen(
                     Text(strings.savePng)
                 }
 
-                FilledTonalButton(
+                Button(
                     onClick = {
-                        val bmp = previewBitmap ?: return@FilledTonalButton
+                        val bmp = previewBitmap ?: return@Button
                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         scope.launch {
                             BarcodeGeneratorService.shareBitmap(context, bmp, strings.share)
                         }
                     },
                     enabled = canAct,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = Modifier
                         .weight(1f)
+                        .height(48.dp)
                         .testTag("gen_share_button")
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -491,7 +540,7 @@ fun GeneratorScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = {
                     val (payload, zxingFormat) = payloadAndFormat
                     if (payload.isNotBlank()) {
@@ -503,8 +552,14 @@ fun GeneratorScreen(
                     }
                 },
                 enabled = canAct,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(48.dp)
                     .testTag("gen_save_vault_button")
             ) {
                 Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -520,6 +575,40 @@ fun GeneratorScreen(
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
+}
+
+@Composable
+private fun SoftField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String? = null,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    testTag: String
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        singleLine = maxLines == 1,
+        minLines = minLines,
+        maxLines = maxLines,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(14.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+    )
 }
 
 private fun typeLabel(type: GeneratorType, s: AppStrings): String = when (type) {

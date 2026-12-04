@@ -16,10 +16,10 @@ enum class CodeContrastPreset(
     val foregroundArgb: Int,
     val backgroundArgb: Int
 ) {
-    WHITE_GOLD("Gold & White", 0xFF7A5310.toInt(), 0xFFFCFBF7.toInt()),
-    CLASSIC("Classic", 0xFF1C1917.toInt(), Color.WHITE),
-    GOLD_INK("Champagne", 0xFF946B1E.toInt(), Color.WHITE),
-    OBSIDIAN_GOLD("Obsidian", 0xFFE3B958.toInt(), 0xFF14110D.toInt())
+    CLASSIC("Classic", 0xFF111114.toInt(), Color.WHITE),
+    CHARCOAL("Graphite", 0xFF2C2C2E.toInt(), 0xFFF5F6F8.toInt()),
+    EMERALD("Emerald", 0xFF0A4D25.toInt(), Color.WHITE),
+    OBSIDIAN("AMOLED", Color.WHITE, 0xFF141416.toInt())
 }
 
 enum class QrEcLevel(val zxingLevel: ErrorCorrectionLevel, val label: String) {
@@ -37,7 +37,7 @@ object OfflineCodeGenerator {
         widthPx: Int = 900,
         heightPx: Int = if (format == BarcodeFormat.QR_CODE) 900 else 360,
         ecLevel: QrEcLevel = QrEcLevel.M,
-        contrast: CodeContrastPreset = CodeContrastPreset.WHITE_GOLD
+        contrast: CodeContrastPreset = CodeContrastPreset.CLASSIC
     ): Result<Bitmap> = runCatching {
         val trimmed = content.trim()
         require(trimmed.isNotEmpty()) { "Content is empty" }

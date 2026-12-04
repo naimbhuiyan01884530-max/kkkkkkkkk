@@ -70,12 +70,12 @@ fun ScanCategory.localizedLabel(strings: AppStrings): String = when (this) {
 fun CategoryBadge(
     category: ScanCategory,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     val strings = LocalAppStrings.current
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = containerColor,
         modifier = modifier
     ) {

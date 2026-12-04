@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "naim_qr_settings")
 
 data class UserSettings(
-    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val language: AppLanguage = AppLanguage.EN,
     val ignoreDuplicates: Boolean = true,
     val autoCopyOnScan: Boolean = false,
@@ -37,8 +37,8 @@ class SettingsRepository(private val context: Context) {
     val settingsFlow: Flow<UserSettings> = context.settingsDataStore.data.map { prefs ->
         UserSettings(
             themeMode = runCatching {
-                ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: ThemeMode.LIGHT.name)
-            }.getOrDefault(ThemeMode.LIGHT),
+                ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name)
+            }.getOrDefault(ThemeMode.DARK),
             language = runCatching {
                 AppLanguage.valueOf(prefs[Keys.LANGUAGE] ?: AppLanguage.EN.name)
             }.getOrDefault(AppLanguage.EN),

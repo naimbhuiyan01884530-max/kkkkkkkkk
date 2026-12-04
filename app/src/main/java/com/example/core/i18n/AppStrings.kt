@@ -100,6 +100,7 @@ data class AppStrings(
 
     // Vault / History
     val vaultTitle: String,
+    val vaultCountFormat: String,
     val searchHint: String,
     val allFilter: String,
     val pinnedSection: String,
@@ -249,6 +250,7 @@ val EnglishStrings = AppStrings(
     invalidBarcodeInput = "Invalid input for format",
 
     vaultTitle = "Vault",
+    vaultCountFormat = "%d items",
     searchHint = "Search codes & notes...",
     allFilter = "All",
     pinnedSection = "Pinned",
@@ -395,6 +397,7 @@ val BengaliStrings = AppStrings(
     invalidBarcodeInput = "ফরম্যাটের জন্য সঠিক নয়",
 
     vaultTitle = "ভল্ট",
+    vaultCountFormat = "%dটি কোড",
     searchHint = "কোড বা নোট খুঁজুন...",
     allFilter = "সব",
     pinnedSection = "পিন করা",
