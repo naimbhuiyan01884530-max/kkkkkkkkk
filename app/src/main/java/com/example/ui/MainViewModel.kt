@@ -121,6 +121,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     isDecodingImage = true,
+                    activeResult = null,
+                    showBatchSheet = false,
+                    showMyCardsSheet = false,
                     lastImageUri = uri,
                     lastImageNoCodeFound = false,
                     showCropSheetForUri = null
@@ -182,6 +185,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     isDecodingImage = true,
+                    activeResult = null,
+                    showBatchSheet = false,
+                    showMyCardsSheet = false,
+                    showCropSheetForUri = null,
                     lastImageUri = uris.first(),
                     lastImageNoCodeFound = false
                 )
